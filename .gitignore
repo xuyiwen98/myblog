@@ -1,0 +1,23 @@
+# Maven
+target/
+*.jar
+*.war
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment & secrets
+.env
+application-local.yml
+application-dev.yml
+
+# Claude config (local secrets, command history)
+.claude/
+
+# Favicon
+favicon.ico

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>新增记录 - 我的Blog</title>
+    <link rel="icon" th:href="@{/favicon.ico}" type="image/x-icon">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="editor-page">
+    <header class="header">
+        <h1><a th:href="@{/}">我的Blog</a></h1>
+        <div class="header-actions">
+            <button class="icon-btn" id="themeToggle" title="切换主题">☀</button>
+            <button class="logout-btn" id="logoutBtn" title="退出登录">退出</button>
+        </div>
+    </header>
+
+    <a class="back-link" th:href="@{/}">&larr; 返回列表</a>
+
+    <div class="error-msg" th:if="${error}" th:text="${error}"></div>
+
+    <h2 class="editor-title">新增记录</h2>
+
+    <form enctype="multipart/form-data" id="postForm" method="post" th:action="@{/posts}">
+        <!-- Hidden field for content -->
+        <input id="contentInput" name="content" type="hidden">
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <button data-cmd="bold" title="加粗" type="button"><b>B</b></button>
+            <button data-cmd="italic" title="斜体" type="button"><i>I</i></button>
+            <button data-cmd="underline" title="下划线" type="button"><u>U</u></button>
+            <button data-cmd="strikeThrough" title="删除线" type="button"><s>S</s></button>
+            <span class="separator"></span>
+            <button data-arg="h1" data-cmd="formatBlock" title="标题1" type="button">H1</button>
+            <button data-arg="h2" data-cmd="formatBlock" title="标题2" type="button">H2</button>
+            <span class="separator"></span>
+            <button data-arg="blockquote" data-cmd="formatBlock" title="引用" type="button">&ldquo;</button>
+            <button data-arg="pre" data-cmd="formatBlock" title="代码块" type="button">&lt;/&gt;</button>
+        </div>
+
+        <!-- Editor -->
+        <div class="editor-area" contenteditable="true" id="editor" placeholder="记录点什么..."></div>
+
+        <!-- Image upload -->
+        <div class="image-upload-section">
+            <label>上传图片</label>
+            <input accept="image/*" multiple name="images" type="file">
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">发布</button>
+            <a class="btn btn-ghost" th:href="@{/}">取消</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    (function () {
+        // Theme
+        var saved = localStorage.getItem('theme');
+        if (saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        updateToggle();
+        document.getElementById('themeToggle').addEventListener('click', function () {
+            var current = document.documentElement.getAttribute('data-theme');
+            var next = (current === 'dark') ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            updateToggle();
+        });
+
+        function updateToggle() {
+            var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            document.getElementById('themeToggle').textContent = isDark ? '☀' : '☾';
+        }
+
+        document.getElementById('logoutBtn').addEventListener('click', function () {
+            fetch('/api/auth/logout', {method: 'POST'})
+                .then(function () {
+                    window.location.href = '/login';
+                });
+        });
+
+        // Toolbar
+        document.querySelector('.toolbar').addEventListener('click', function (e) {
+            var btn = e.target.closest('button');
+            if (!btn) return;
+            e.preventDefault();
+            var cmd = btn.getAttribute('data-cmd');
+            var arg = btn.getAttribute('data-arg') || null;
+            document.execCommand(cmd, false, arg);
+            document.getElementById('editor').focus();
+        });
+
+        // Submit
+        document.getElementById('postForm').addEventListener('submit', function () {
+            var html = document.getElementById('editor').innerHTML.trim();
+            document.getElementById('contentInput').value = html;
+        });
+
+        // Arrow keys focus editor
+        document.getElementById('editor').focus();
+    })();
+</script>
+</body>
+</html>

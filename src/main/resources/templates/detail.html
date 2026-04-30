@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>查看详情 - 我的Blog</title>
+    <link rel="icon" th:href="@{/favicon.ico}" type="image/x-icon">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="container">
+    <header class="header">
+        <h1><a th:href="@{/}">我的Blog</a></h1>
+        <div class="header-actions">
+            <button class="icon-btn" id="themeToggle" title="切换主题">☀</button>
+            <button class="logout-btn" id="logoutBtn" title="退出登录">退出</button>
+        </div>
+    </header>
+
+    <a class="back-link" th:href="@{/}">&larr; 返回列表</a>
+
+    <div class="detail-section">
+        <div class="detail-meta">
+            <div>发布时间: <span th:text="${post.createdAt}"></span></div>
+            <div th:if="${post.updatedAt != post.createdAt}">更新时间: <span th:text="${post.updatedAt}"></span></div>
+        </div>
+
+        <div class="detail-content" th:utext="${post.content}"></div>
+
+        <div class="detail-images" th:if="${not #lists.isEmpty(post.images)}">
+            <img loading="lazy"
+                 th:alt="${img.originalName}"
+                 th:data-full="${img.url}"
+                 th:each="img : ${post.images}"
+                 th:src="${img.thumbnailUrl}">
+        </div>
+
+        <div class="detail-actions">
+            <a class="btn btn-primary" th:href="@{/posts/{id}/edit(id=${post.id})}">编辑</a>
+            <form method="post" onsubmit="return confirm('确定删除这条记录吗？')" style="display:inline"
+                  th:action="@{/posts/{id}/delete(id=${post.id})}">
+                <button class="btn btn-danger" type="submit">删除</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <span class="lightbox-close">&times;</span>
+    <img class="lightbox-img" id="lightboxImg">
+</div>
+
+<script>
+    (function () {
+        var saved = localStorage.getItem('theme');
+        if (saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        updateToggle();
+        document.getElementById('themeToggle').addEventListener('click', function () {
+            var current = document.documentElement.getAttribute('data-theme');
+            var next = (current === 'dark') ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            updateToggle();
+        });
+
+        function updateToggle() {
+            var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            document.getElementById('themeToggle').textContent = isDark ? '☀' : '☾';
+        }
+
+        document.getElementById('logoutBtn').addEventListener('click', function () {
+            fetch('/api/auth/logout', {method: 'POST'})
+                .then(function () {
+                    window.location.href = '/login';
+                });
+        });
+
+        // Lightbox
+        var lightbox = document.getElementById('lightbox');
+        var lightboxImg = document.getElementById('lightboxImg');
+        document.querySelectorAll('.detail-images img').forEach(function (img) {
+            img.addEventListener('click', function () {
+                lightboxImg.src = this.getAttribute('data-full') || this.src;
+                lightbox.classList.add('active');
+            });
+        });
+        window.closeLightbox = function () {
+            lightbox.classList.remove('active');
+        };
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') lightbox.classList.remove('active');
+        });
+    })();
+</script>
+</body>
+</html>

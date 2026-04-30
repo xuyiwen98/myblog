@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html data-theme="light" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>登录 — 我的Blog</title>
+    <link rel="icon" th:href="@{/favicon.ico}" type="image/x-icon">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .login-page {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 380px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 36px 32px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .login-card h1 {
+            font-size: 22px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 28px;
+            color: var(--text);
+        }
+
+        .login-card h1 a {
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 15px;
+            background: var(--bg-input);
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.2s;
+            box-sizing: border-box;
+        }
+
+        .field input:focus {
+            border-color: var(--primary);
+        }
+
+        .error-msg {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            display: none;
+        }
+
+        [data-theme="dark"] .error-msg {
+            background: #3d3200;
+            border-color: #665500;
+            color: #ffd970;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--primary);
+            color: #fff;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn-login:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-login:active {
+            transform: scale(0.98);
+        }
+
+        .btn-login:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+<div class="login-page">
+    <div class="login-card">
+        <h1><a th:href="@{/}">我的Blog</a></h1>
+        <div class="error-msg" id="error"></div>
+        <form autocomplete="off" id="loginForm">
+            <div class="field">
+                <label>用户名</label>
+                <input autocomplete="username" id="username" placeholder="请输入用户名" type="text">
+            </div>
+            <div class="field">
+                <label>密码</label>
+                <input autocomplete="current-password" id="password" placeholder="请输入密码" type="password">
+            </div>
+            <button class="btn-login" id="submitBtn" type="submit">登 录</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        var saved = localStorage.getItem('theme');
+        if (saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+
+        var error = document.getElementById('error');
+        var form = document.getElementById('loginForm');
+        var btn = document.getElementById('submitBtn');
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var username = document.getElementById('username').value.trim();
+            var password = document.getElementById('password').value.trim();
+
+            if (!username || !password) {
+                error.textContent = '请填写用户名和密码';
+                error.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '登录中...';
+            error.style.display = 'none';
+
+            fetch('/api/auth/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username: username, password: password})
+            })
+                .then(function (res) {
+                    return res.json();
+                })
+                .then(function (data) {
+                    if (data.success) {
+                        window.location.href = '/';
+                    } else {
+                        error.textContent = data.message || '登录失败';
+                        error.style.display = 'block';
+                        btn.disabled = false;
+                        btn.textContent = '登 录';
+                    }
+                })
+                .catch(function () {
+                    error.textContent = '网络错误，请重试';
+                    error.style.display = 'block';
+                    btn.disabled = false;
+                    btn.textContent = '登 录';
+                });
+        });
+    })();
+</script>
+</body>
+</html>

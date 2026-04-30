@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>我的Blog</title>
+    <link rel="icon" th:href="@{/favicon.ico}" type="image/x-icon">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<!-- Sticky top bar: header + search -->
+<div class="top-bar">
+    <div class="top-bar-inner">
+        <header class="header">
+            <h1><a th:href="@{/}">我的Blog</a></h1>
+            <div class="header-actions">
+                <button class="icon-btn" id="themeToggle" title="切换主题">☀</button>
+                <button class="icon-btn" id="searchToggle" title="搜索">🔍</button>
+                <button class="logout-btn" id="logoutBtn" title="退出登录">退出</button>
+            </div>
+        </header>
+
+        <div class="error-msg" th:if="${error}" th:text="${error}"></div>
+
+        <section class="search-section" id="searchSection">
+            <form method="get" th:action="@{/}">
+                <div class="search-inner">
+                    <div class="search-field" style="flex:1;min-width:140px;">
+                        <label>关键词</label>
+                        <input name="keyword" placeholder="搜索文字内容..." th:value="${searchForm.keyword}"
+                               type="text">
+                    </div>
+                    <div class="search-field">
+                        <label>起始</label>
+                        <input name="startTime" th:value="${searchForm.startTime}" type="datetime-local">
+                    </div>
+                    <div class="search-field">
+                        <label>结束</label>
+                        <input name="endTime" th:value="${searchForm.endTime}" type="datetime-local">
+                    </div>
+                    <div class="search-field">
+                        <label>&nbsp;</label>
+                        <div style="display:flex;gap:6px;">
+                            <button class="btn btn-primary btn-sm" type="submit">搜索</button>
+                            <a class="btn btn-ghost btn-sm" th:href="@{/}">重置</a>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>
+
+<!-- Post list -->
+<div class="container">
+    <div class="post-list" th:if="${not #lists.isEmpty(posts)}">
+        <article class="post-card" th:each="post : ${posts}">
+            <a class="post-link" th:href="@{/posts/{id}(id=${post.id})}">
+                <div class="post-content" th:utext="${post.content}"></div>
+                <div class="post-images" th:if="${not #lists.isEmpty(post.images)}">
+                    <img alt="image"
+                         loading="lazy"
+                         th:each="img, stat : ${post.images}"
+                         th:if="${stat.index < 3}"
+                         th:src="${img.thumbnailUrl}">
+                    <span class="more-images-hint" th:if="${post.images.size() > 3}"
+                          th:text="|+${post.images.size() - 3}|"></span>
+                </div>
+                <div class="post-meta" th:text="${post.createdAt}"></div>
+            </a>
+            <div class="post-actions">
+                <a class="btn btn-ghost btn-sm" th:href="@{/posts/{id}(id=${post.id})}">查看</a>
+                <a class="btn btn-ghost btn-sm" th:href="@{/posts/{id}/edit(id=${post.id})}">编辑</a>
+                <form method="post" onsubmit="return confirm('确定删除这条记录吗？')" style="display:inline"
+                      th:action="@{/posts/{id}/delete(id=${post.id})}">
+                    <button class="btn btn-danger btn-sm" type="submit">删除</button>
+                </form>
+            </div>
+        </article>
+    </div>
+
+    <div class="empty" th:if="${#lists.isEmpty(posts)}">
+        <div class="empty-icon">📝</div>
+        <div>暂无记录，点击右下角按钮开始记录</div>
+    </div>
+
+    <div class="pagination" th:if="${totalPages > 1}">
+        <th:block th:if="${currentPage > 1}">
+            <a th:href="@{/(keyword=${searchForm.keyword},startTime=${searchForm.startTime},endTime=${searchForm.endTime},page=${currentPage - 1})}">&laquo;</a>
+        </th:block>
+        <th:block th:each="p : ${#numbers.sequence(1, totalPages)}">
+            <a th:href="@{/(keyword=${searchForm.keyword},startTime=${searchForm.startTime},endTime=${searchForm.endTime},page=${p})}"
+               th:if="${p != currentPage}"
+               th:text="${p}"></a>
+            <span class="current" th:if="${p == currentPage}" th:text="${p}"></span>
+        </th:block>
+        <th:block th:if="${currentPage < totalPages}">
+            <a th:href="@{/(keyword=${searchForm.keyword},startTime=${searchForm.startTime},endTime=${searchForm.endTime},page=${currentPage + 1})}">&raquo;</a>
+        </th:block>
+    </div>
+</div>
+
+<a class="fab" th:href="@{/posts/new}" title="新增记录">+</a>
+
+<script>
+    (function () {
+        var saved = localStorage.getItem('theme');
+        if (saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        updateToggle();
+        document.getElementById('themeToggle').addEventListener('click', function () {
+            var current = document.documentElement.getAttribute('data-theme');
+            var next = (current === 'dark') ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            updateToggle();
+        });
+
+        function updateToggle() {
+            var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            document.getElementById('themeToggle').textContent = isDark ? '☀' : '☾';
+        }
+
+        var searchSection = document.getElementById('searchSection');
+        var searchToggle = document.getElementById('searchToggle');
+        searchToggle.addEventListener('click', function () {
+            if (searchSection.style.display === 'block') {
+                searchSection.style.display = 'none';
+                searchToggle.classList.remove('active');
+            } else {
+                searchSection.style.display = 'block';
+                searchToggle.classList.add('active');
+                searchSection.querySelector('input[name="keyword"]').focus();
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', function () {
+            fetch('/api/auth/logout', {method: 'POST'})
+                .then(function () {
+                    window.location.href = '/login';
+                });
+        });
+    })();
+</script>
+</body>
+</html>
